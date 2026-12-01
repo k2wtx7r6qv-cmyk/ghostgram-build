@@ -19,9 +19,23 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Decode provisioning profiles
+        env:
+          PROFILES_BASE64: ${{ secrets.IOS_PROFILES_ZIP_BASE64 }}
+        run: |
+          echo "$PROFILES_BASE64" | base64 -d > profiles.zip
+
+      - name: Extract provisioning profiles
+        run: |
+          mkdir -p profiles
+          unzip -o profiles.zip -d profiles
+          find profiles -type f
+
       - name: Extract Apple Team ID
         run: |
-          security cms -D -i profile.mobileprovision > profile.plist
+          PROFILE=$(find profiles -name "*.mobileprovision" | head -n 1)
+          test -n "$PROFILE"
+          security cms -D -i "$PROFILE" > profile.plist
           TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" profile.plist)
           echo "APPLE_TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
 
