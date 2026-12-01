@@ -19,6 +19,12 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Extract Apple Team ID
+        run: |
+          security cms -D -i profile.mobileprovision > profile.plist
+          TEAM_ID=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" profile.plist)
+          echo "APPLE_TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"
+
       - name: Select the project's Xcode version
         run: |
           sudo xcode-select --switch /Applications/Xcode_27.1.app/Contents/Developer
@@ -29,7 +35,7 @@ jobs:
         env:
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_TEAM_ID: ${{ env.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           test -n "$TG_API_ID" || { echo "Missing TG_API_ID secret"; exit 1; }
